@@ -1,0 +1,53 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+[[ $(git branch --show-current) == main && -z $(git status --porcelain) ]] ||
+  { echo "Build from a clean main checkout" >&2; exit 1; }
+base="$HOME/.local/actual"
+mkdir -p "$base"
+exec 9>"$base/build.lock"
+flock -n 9
+work=$(mktemp -d "$base/build.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+export COMMIT_REF=$(git rev-parse HEAD)
+export GOMAXPROCS=1
+export RAYON_NUM_THREADS=1 ELECTRON_SKIP_BINARY_DOWNLOAD=1
+export NODE_OPTIONS=${NODE_OPTIONS:---max-old-space-size=1750}
+# Keep ignored files, including local credentials, outside the build.
+git clone --no-local --depth 1 --branch main "$PWD" "$work/src"
+if [[ -d .yarn/cache ]]; then
+  cp -a .yarn/cache "$work/src/.yarn/"
+fi
+cd "$work/src"
+test "$(git rev-parse HEAD)" = "$COMMIT_REF"
+yarn install --immutable
+locale=packages/desktop-client/locale
+git init -q "$locale"
+git -C "$locale" fetch --depth 1 https://github.com/actualbudget/translations.git "$(cat infra/translations.rev)"
+git -C "$locale" checkout -q --detach FETCH_HEAD
+packages/desktop-client/bin/remove-untranslated-languages
+# Run the upstream build targets sequentially on small hosts.
+yarn workspace plugins-service build
+yarn workspace @actual-app/crdt build
+yarn workspace @actual-app/core build
+yarn workspace @actual-app/web build:browser --sourcemap false
+yarn workspace @actual-app/sync-server build
+test -s packages/desktop-client/build/index.html
+test -s packages/sync-server/build/app.js
+
+stage="$work/candidate"
+mkdir "$stage"
+cp --parents package.json yarn.lock .yarnrc.yml packages/*/package.json "$stage"
+cp -a .yarn "$stage/"
+cp -a packages/desktop-client/build "$stage/packages/desktop-client/"
+cp -a packages/sync-server/build "$stage/packages/sync-server/"
+cp "$(node -p 'process.execPath')" "$stage/node"
+echo "$COMMIT_REF" > "$stage/revision"
+(cd "$stage" && yarn workspaces focus @actual-app/sync-server --production)
+node scripts/ops/smoke.cjs "$stage"
+rm -rf -- "$stage/.yarn"
+candidate=$(mktemp -d "$base/stage.XXXXXXXX")
+mv "$stage" "$candidate/app"
+ln -s "$candidate/app" "$work/ready"
+mv -Tf "$work/ready" "$base/ready"
+echo "Verified $COMMIT_REF at $base/ready"

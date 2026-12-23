@@ -1,0 +1,11 @@
+[Unit]
+Description=Snapshot Actual Budget server state
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/actual-budget-backup
+UMask=0077
+ProtectSystem=strict
+ReadWritePaths=/var/backups/actual-budget
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

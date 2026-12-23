@@ -1,0 +1,9 @@
+#!/bin/bash
+# Install service definitions only. First login stays private until Caddy is configured.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+install -d -m 0700 /var/backups/actual-budget
+install -m 0700 scripts/ops/backup /usr/local/sbin/actual-budget-backup
+install -m 0644 infra/systemd/actual-budget* /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable actual-budget.service actual-budget-backup.timer

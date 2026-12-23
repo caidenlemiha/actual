@@ -1,0 +1,44 @@
+#!/usr/bin/python3
+import os
+import tarfile
+import tempfile
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+os.umask(0o077)
+source = Path('/var/lib/actual-budget')
+dest = Path('/var/backups/actual-budget')
+day = datetime.now(timezone.utc).date()
+archive = dest / f'actual-{day}.tar.gz'
+
+def inventory():
+    files = {}
+    for path in source.rglob('*'):
+        stat = path.lstat()
+        if path.is_symlink() or not (path.is_file() or path.is_dir()):
+            raise RuntimeError('Unexpected file in state directory')
+        files[path] = (stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size)
+    if source / 'server-files/account.sqlite' not in files or source / 'user-files' not in files:
+        raise RuntimeError('Incomplete service state')
+    return files
+
+for attempt in range(5):
+    try:
+        before = inventory()
+        with tempfile.TemporaryDirectory(dir=dest) as temp:
+            candidate = Path(temp) / 'backup.tar.gz'
+            with tarfile.open(candidate, 'w:gz', compresslevel=3) as out:
+                for path in sorted(before):
+                    out.add(path, arcname=path.relative_to(source), recursive=False)
+            if before == inventory():
+                os.replace(candidate, archive)
+                print('Saved', archive)
+                break
+    except FileNotFoundError:
+        pass
+    time.sleep(4)
+else:
+    raise RuntimeError('Data changed during every backup attempt')
+for old in sorted(dest.glob('actual-????-??-??.tar.gz'))[:-14]:
+    old.unlink()

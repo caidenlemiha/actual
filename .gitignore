@@ -123,3 +123,13 @@ actual.config.js
 
 # Mac App Store provisioning profiles, downloaded per machine
 packages/desktop-electron/mas/*.provisionprofile
+
+# Local credentials, service state and private exports
+.env
+.env.*
+!.env.example
+/server-files/
+/user-files/
+/backups/
+initial-password
+*.actual

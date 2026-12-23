@@ -1,0 +1,5 @@
+budget.example.com {
+	@private path /metrics /account/bootstrap /account/bootstrap/*
+	respond @private 404
+	reverse_proxy 127.0.0.1:5006
+}

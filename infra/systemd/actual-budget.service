@@ -1,0 +1,28 @@
+[Unit]
+Description=Actual Budget personal build
+After=network.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=actual-budget
+StateDirectoryMode=0700
+UMask=0077
+WorkingDirectory=/opt/actual/current/packages/sync-server
+ExecStart=/opt/actual/current/node build/app.js
+Environment=NODE_ENV=production
+Environment=ACTUAL_DATA_DIR=/var/lib/actual-budget
+Environment=ACTUAL_HOSTNAME=127.0.0.1
+Environment=ACTUAL_PORT=5006
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

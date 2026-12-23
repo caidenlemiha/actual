@@ -2,6 +2,10 @@
   <img src="/demo.png" alt="Actualbudget" />
 </p>
 
+## Fork workflow
+
+Start with the [development manual](docs/DEVELOPMENT.md) or [deployment and recovery guide](docs/OPERATIONS.md). Production releases use `main`. Pushing a commit does not deploy it.
+
 ## Getting Started
 
 Actual is a local-first personal finance tool. It is 100% free and open-source, written in NodeJS, it has a synchronization element so that all your changes can move between devices without any heavy lifting.

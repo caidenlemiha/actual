@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+url=http://127.0.0.1:5006
+curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$url/health" | grep -F '"UP"'
+curl -fsS "$url/info"
+echo
+curl -fsS "$url/" | grep -i '<title'
+test "$(ss -H -ltn 'sport = :5006' | awk '{print $4}')" = 127.0.0.1:5006

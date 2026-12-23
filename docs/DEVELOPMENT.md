@@ -1,6 +1,6 @@
-# Developing the personal Actual fork
+# Developing the Actual fork
 
-Use `personal` for the version we customize. Keep the upstream release history
+Use `main` for the version we customize. Keep the upstream release history
 intact. A push to the fork and a deployment are separate actions.
 
 ## Start a task
@@ -17,12 +17,12 @@ yarn --version
 ```
 
 Expect `origin` to point to your fork and `upstream` to point to
-`actualbudget/actual`. A new clone can land on `master`. Switch to `personal`
-before branching. Preserve existing work. Use a separate Git worktree if
+`actualbudget/actual`. Use `main` as the default branch and production source.
+Keep `master` and `personal` as historical references. Preserve existing work. Use a separate Git worktree if
 another task owns the checkout. Each worktree needs its own dependencies.
 
-Use the Node release in [.nvmrc](.nvmrc) and the Yarn version pinned in
-[package.json](package.json). With Node and Corepack available, run the
+Use the Node release in [.nvmrc](../.nvmrc) and the Yarn version pinned in
+[package.json](../package.json). With Node and Corepack available, run the
 following once per checkout. Run all Yarn commands from the root.
 
 ```sh
@@ -33,12 +33,12 @@ yarn prepare
 
 If the immutable install fails, inspect the Node and Yarn versions and the
 lockfile diff before changing dependencies. For a new feature, start from a
-clean, up-to-date personal branch. Substitute a short task name for the example.
+clean, up-to-date main branch. Substitute a short task name for the example.
 
 ```sh
-git switch personal
-git fetch origin personal
-git merge --ff-only origin/personal
+git switch main
+git fetch origin main
+git merge --ff-only origin/main
 git switch -c feature/holdings-report
 ```
 
@@ -47,7 +47,7 @@ to make a branch match a remote.
 
 ## Run a private preview
 
-The default [Vite configuration](packages/desktop-client/vite.config.mts)
+The default [Vite configuration](../packages/desktop-client/vite.config.mts)
 listens on all interfaces. On a remote machine, use two terminals at the
 repository root. Keep both processes running during development.
 
@@ -114,8 +114,8 @@ For example, ask for a holdings report where three shares at $12.50 display
 as $37.50. Use a synthetic budget. Verify that refreshing the report leaves
 the ledger and net worth unchanged. Keep broker connections out of scope.
 
-1. Read [AGENTS.md](AGENTS.md) and any instructions under the affected path.
-   For UI changes, read [PRODUCT.md](PRODUCT.md) and [DESIGN.md](DESIGN.md).
+1. Read [AGENTS.md](../AGENTS.md) and any instructions under the affected path.
+   For UI changes, read [PRODUCT.md](../PRODUCT.md) and [DESIGN.md](../DESIGN.md).
 2. Trace an existing example from the UI to its data source. State the
    acceptance check and identify writes, network calls, and migration risks.
 3. Reproduce a defect before fixing it. For a feature, exercise one complete
@@ -128,13 +128,13 @@ the ledger and net worth unchanged. Keep broker connections out of scope.
 
 ### Choose where to work
 
-| Change                        | Start here                                | First check                                       |
-| ----------------------------- | ----------------------------------------- | ------------------------------------------------- |
-| Screens, navigation, reports  | [Web client](packages/desktop-client/src) | `yarn workspace @actual-app/web run test`         |
-| Budget math, queries, imports | [Core](packages/loot-core/src)            | `yarn workspace @actual-app/core run test:node`   |
-| Browser storage and workers   | [Core](packages/loot-core/src)            | `yarn workspace @actual-app/core run test:web`    |
-| Authentication and file sync  | [Sync server](packages/sync-server/src)   | `yarn workspace @actual-app/sync-server run test` |
-| Programmatic budget access    | [API](packages/api)                       | `yarn workspace @actual-app/api run test`         |
+| Change                        | Start here                                   | First check                                       |
+| ----------------------------- | -------------------------------------------- | ------------------------------------------------- |
+| Screens, navigation, reports  | [Web client](../packages/desktop-client/src) | `yarn workspace @actual-app/web run test`         |
+| Budget math, queries, imports | [Core](../packages/loot-core/src)            | `yarn workspace @actual-app/core run test:node`   |
+| Browser storage and workers   | [Core](../packages/loot-core/src)            | `yarn workspace @actual-app/core run test:web`    |
+| Authentication and file sync  | [Sync server](../packages/sync-server/src)   | `yarn workspace @actual-app/sync-server run test` |
+| Programmatic budget access    | [API](../packages/api)                       | `yarn workspace @actual-app/api run test`         |
 
 Append a matching test filename to a Vitest command for a faster check.
 For browser changes, start the private preview first. This example uses the
@@ -177,14 +177,14 @@ yarn test
 
 Run large jobs sequentially on small machines. Record failures with the
 exact command and a short, sanitized error. A terminated job is inconclusive.
-For user-visible changes, follow the [release note guidance](packages/docs/docs/contributing/index.md).
-Use the [agent PR rules](.github/agents/pr-and-commit-rules.md). Target
-`personal` on the fork for fork-specific changes. The fork is public,
+For user-visible changes, follow the [release note guidance](../packages/docs/docs/contributing/index.md).
+Use the [agent PR rules](../.github/agents/pr-and-commit-rules.md). Target
+`main` on the fork for fork-specific changes. The fork is public,
 so keep private details out of commit messages, issues, and PRs.
 
 ### Bring in an upstream release
 
-Start with a clean `personal` branch. Review the upstream release notes,
+Start with a clean `main` branch. Review the upstream release notes,
 migration changes, tool versions, and dependency changes. Use an integration
 branch so a conflict cannot interrupt the running service. Replace the
 example tag with the reviewed release.
@@ -192,24 +192,24 @@ example tag with the reviewed release.
 ```sh
 git fetch upstream --tags
 tag=v26.12.0
-git log --oneline "personal..$tag"
-git diff --stat "$tag...personal"
-git switch -c "update/$tag" personal
+git log --oneline "main..$tag"
+git diff --stat "$tag...main"
+git switch -c "update/$tag" main
 git merge --no-ff "$tag"
 yarn install --immutable
 ```
 
-Resolve conflicts against the intended behavior of the fork. Run the review
-checks and test the release on disposable data before merging into `personal`.
+Resolve conflicts against the intended behavior of the fork. Review the translation pin in `infra/translations.rev`. Run the review
+checks and test the release on disposable data before merging into `main`.
 Record the upstream tag and the resulting fork commit together.
 
 ## Operate a release
 
-Keep hostnames, service configuration, backups, and credentials outside
-the repository. Maintain a private runbook on each host.
+Follow [the release runbook](OPERATIONS.md). Keep hostnames, live configuration,
+backups, and credentials outside the repository.
 
-1. **Build** from a known revision with `yarn build:server`. It builds the
-   browser and sync server and refreshes translations. Record the translation
+1. **Build** from a known revision with `scripts/ops/build`. It builds the
+   browser and sync server with pinned translations. Record the translation
    revision too. Keep the running release separate from the checkout.
 2. **Back up** before replacing a live release. Sync clients first. Export
    any local-only budgets. Stop writes and take a consistent copy of the

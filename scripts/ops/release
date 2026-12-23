@@ -1,0 +1,44 @@
+#!/bin/bash
+# Release activation requires root. A data migration may prevent a code rollback.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+[[ $EUID == 0 ]] || { echo "Run as root" >&2; exit 1; }
+base="$HOME/.local/actual"
+root=/opt/actual
+mkdir -p "$base"
+exec 9>"$base/build.lock"
+flock -n 9
+case "${1:-}" in
+  deploy)
+    stage=$(realpath -e "$base/ready")
+    commit=$(git rev-parse HEAD)
+    [[ $(git branch --show-current) == main && -z $(git status --porcelain) &&
+       $(cat "$stage/revision") == "$commit" &&
+       $(git ls-remote --exit-code origin refs/heads/main | cut -f1) == "$commit" ]] ||
+      { echo "Expected clean main, origin/main and tested candidate at the same commit" >&2; exit 1; }
+    install -d -m 755 "$root"
+    release=$(mktemp -d "$root/release.XXXXXXXX")
+    cp -a "$stage"/{node,node_modules,packages,revision} "$release/"
+    chmod 755 "$release"
+    ;;
+  rollback)
+    [[ ${2:-} =~ ^release\.[A-Za-z0-9]{8}$ ]] ||
+      { echo "Specify a saved release directory name" >&2; exit 1; }
+    release="$root/$2"
+    [[ ! -L $release ]]
+    ;;
+  *) echo "Usage: $0 deploy | rollback release.XXXXXXXX" >&2; exit 2 ;;
+esac
+test -x "$release/node"
+test -s "$release/revision"
+test -s "$release/packages/desktop-client/build/index.html"
+test -s "$release/packages/sync-server/build/app.js"
+if [[ -L "$root/current" ]]; then
+  echo "Previous release: $(readlink "$root/current")"
+  systemctl start actual-budget-backup.service
+fi
+ln -s "$release" "$root/next-$$"
+mv -Tf "$root/next-$$" "$root/current"
+systemctl restart actual-budget
+scripts/ops/check
+echo "Active release: $release ($(cat "$release/revision"))"
