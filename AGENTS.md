@@ -1,5 +1,9 @@
 # AGENTS.md - Guide for AI Agents Working with Actual Budget
 
+For this fork, read [DEVELOPMENT.md](./DEVELOPMENT.md) before starting
+work. On a shared host, use its loopback commands and disposable data in
+place of the generic development server examples below.
+
 This guide provides comprehensive information for AI agents (like Cursor) working with the Actual Budget codebase.
 
 ## Project Overview
